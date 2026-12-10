@@ -116,8 +116,9 @@ class ForecastSolar:
             ssl=False,
         )
 
-        if response.status in (502, 503):
-            raise ForecastSolarConnectionError("The Forecast.Solar API is unreachable")
+        if response.status >= 500:
+            msg = f"The Forecast.Solar API is unavailable (status {response.status})"
+            raise ForecastSolarConnectionError(msg)
 
         if response.status == 400:
             data = await response.json()
