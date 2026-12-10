@@ -117,6 +117,7 @@ class ForecastSolar:
         )
 
         if response.status >= 500:
+            response.release()
             msg = f"The Forecast.Solar API is unavailable (status {response.status})"
             raise ForecastSolarConnectionError(msg)
 

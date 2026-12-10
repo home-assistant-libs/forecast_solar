@@ -1,8 +1,10 @@
 """Text exceptions raised by the Forecast.Solar API client."""
 
 import json
+from unittest.mock import patch
 
 import pytest
+from aiohttp import ClientResponse
 from aresponses import ResponsesMockServer
 
 from forecast_solar import (
@@ -174,8 +176,14 @@ async def test_status_5xx(
             text=load_fixtures("forecast.json"),
         ),
     )
-    with pytest.raises(ForecastSolarConnectionError) as err:
+    with (
+        patch.object(
+            ClientResponse, "release", autospec=True, side_effect=ClientResponse.release
+        ) as release,
+        pytest.raises(ForecastSolarConnectionError) as err,
+    ):
         assert await forecast_key_client._request("test")
+    release.assert_called_once()
     assert str(status) in str(err.value)
     assert "myapikey" not in str(err.value)
 
