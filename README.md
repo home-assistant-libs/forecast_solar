@@ -139,6 +139,7 @@ if __name__ == "__main__":
 | `damping_evening` | `float` | The damping of the solar panels in the evening (optional)                                                   |
 | `inverter` | `float` | The maximum power of your inverter in kilo watts (optional)                                                 |
 | `horizon` | `str` | A list of **comma separated** degrees values, [read this][forecast-horizon] for more information (optional) |
+| `no_sun` | `bool` | Suppress the sunrise/sunset fill of the forecast, so it starts and ends with the first/last available dataset (optional) |
 | `planes` | `list[Plane]` | A list of additional Plane objects for multi-plane setups. Only used when an API key is provided (optional)                                                  |
 
 ## Plane object
