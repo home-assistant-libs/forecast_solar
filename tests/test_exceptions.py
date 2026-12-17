@@ -1,8 +1,10 @@
 """Text exceptions raised by the Forecast.Solar API client."""
 
 import json
+from unittest.mock import patch
 
 import pytest
+from aiohttp import ClientResponse
 from aresponses import ResponsesMockServer
 
 from forecast_solar import (
@@ -153,17 +155,19 @@ def test_ratelimit_error_without_ratelimit_key() -> None:
     assert err.reset_at is None
 
 
-async def test_status_502(
+@pytest.mark.parametrize("status", [500, 502, 503, 504])
+async def test_status_5xx(
     aresponses: ResponsesMockServer,
-    forecast_client: ForecastSolar,
+    forecast_key_client: ForecastSolar,
+    status: int,
 ) -> None:
-    """Test response status 502 or 503."""
+    """Test server error statuses raise a connection error without the API key."""
     aresponses.add(
         "api.forecast.solar",
-        "/test",
+        "/myapikey/test",
         "GET",
         aresponses.Response(
-            status=502,
+            status=status,
             headers={
                 "Content-Type": "application/json",
                 "X-Ratelimit-Limit": "10",
@@ -172,8 +176,16 @@ async def test_status_502(
             text=load_fixtures("forecast.json"),
         ),
     )
-    with pytest.raises(ForecastSolarConnectionError):
-        assert await forecast_client._request("test")
+    with (
+        patch.object(
+            ClientResponse, "release", autospec=True, side_effect=ClientResponse.release
+        ) as release,
+        pytest.raises(ForecastSolarConnectionError) as err,
+    ):
+        assert await forecast_key_client._request("test")
+    release.assert_called_once()
+    assert str(status) in str(err.value)
+    assert "myapikey" not in str(err.value)
 
 
 async def test_status_404(
