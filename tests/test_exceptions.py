@@ -1,8 +1,10 @@
 """Text exceptions raised by the Forecast.Solar API client."""
 
 import json
+from unittest.mock import patch
 
 import pytest
+from aiohttp import ClientResponse
 from aresponses import ResponsesMockServer
 
 from forecast_solar import (
@@ -153,27 +155,45 @@ def test_ratelimit_error_without_ratelimit_key() -> None:
     assert err.reset_at is None
 
 
-async def test_status_502(
+@pytest.mark.parametrize(
+    ("content_type", "body"),
+    [
+        ("application/json", load_fixtures("forecast.json")),
+        ("text/html", "<html><body><h1>Bad Gateway</h1></body></html>"),
+    ],
+    ids=["json", "html"],
+)
+@pytest.mark.parametrize("status", [500, 502, 503, 504])
+async def test_status_5xx(
     aresponses: ResponsesMockServer,
-    forecast_client: ForecastSolar,
+    forecast_key_client: ForecastSolar,
+    status: int,
+    content_type: str,
+    body: str,
 ) -> None:
-    """Test response status 502 or 503."""
+    """Test server errors raise a connection error without sensitive details."""
     aresponses.add(
         "api.forecast.solar",
-        "/test",
+        "/myapikey/estimate/52.16/4.47/20/10/2.16",
         "GET",
         aresponses.Response(
-            status=502,
-            headers={
-                "Content-Type": "application/json",
-                "X-Ratelimit-Limit": "10",
-                "X-Ratelimit-Period": "1",
-            },
-            text=load_fixtures("forecast.json"),
+            status=status,
+            headers={"Content-Type": content_type},
+            text=body,
         ),
     )
-    with pytest.raises(ForecastSolarConnectionError):
-        assert await forecast_client._request("test")
+    with (
+        patch.object(
+            ClientResponse, "release", autospec=True, side_effect=ClientResponse.release
+        ) as release,
+        pytest.raises(ForecastSolarConnectionError) as err,
+    ):
+        await forecast_key_client.estimate()
+    release.assert_called_once()
+    message = str(err.value)
+    assert str(status) in message
+    for secret in ("myapikey", "52.16", "4.47"):
+        assert secret not in message
 
 
 async def test_status_404(
