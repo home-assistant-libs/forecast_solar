@@ -155,25 +155,31 @@ def test_ratelimit_error_without_ratelimit_key() -> None:
     assert err.reset_at is None
 
 
+@pytest.mark.parametrize(
+    ("content_type", "body"),
+    [
+        ("application/json", load_fixtures("forecast.json")),
+        ("text/html", "<html><body><h1>Bad Gateway</h1></body></html>"),
+    ],
+    ids=["json", "html"],
+)
 @pytest.mark.parametrize("status", [500, 502, 503, 504])
 async def test_status_5xx(
     aresponses: ResponsesMockServer,
     forecast_key_client: ForecastSolar,
     status: int,
+    content_type: str,
+    body: str,
 ) -> None:
-    """Test server error statuses raise a connection error without the API key."""
+    """Test server errors raise a connection error without sensitive details."""
     aresponses.add(
         "api.forecast.solar",
-        "/myapikey/test",
+        "/myapikey/estimate/52.16/4.47/20/10/2.16",
         "GET",
         aresponses.Response(
             status=status,
-            headers={
-                "Content-Type": "application/json",
-                "X-Ratelimit-Limit": "10",
-                "X-Ratelimit-Period": "1",
-            },
-            text=load_fixtures("forecast.json"),
+            headers={"Content-Type": content_type},
+            text=body,
         ),
     )
     with (
@@ -182,10 +188,12 @@ async def test_status_5xx(
         ) as release,
         pytest.raises(ForecastSolarConnectionError) as err,
     ):
-        assert await forecast_key_client._request("test")
+        await forecast_key_client.estimate()
     release.assert_called_once()
-    assert str(status) in str(err.value)
-    assert "myapikey" not in str(err.value)
+    message = str(err.value)
+    assert str(status) in message
+    for secret in ("myapikey", "52.16", "4.47"):
+        assert secret not in message
 
 
 async def test_status_404(
