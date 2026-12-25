@@ -34,11 +34,9 @@ categories:
 version-resolver:
   major:
     labels:
-      - "major"
       - "breaking-change"
   minor:
     labels:
-      - "minor"
       - "new-feature"
   patch:
     labels:
