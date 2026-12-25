@@ -12,6 +12,7 @@ from forecast_solar import (
     ForecastSolarAuthenticationError,
     ForecastSolarConfigError,
     ForecastSolarConnectionError,
+    ForecastSolarPVGISUnavailableError,
     ForecastSolarRatelimitError,
     ForecastSolarRequestError,
 )
@@ -65,27 +66,40 @@ async def test_status_401(
         assert await forecast_client._request("test")
 
 
+@pytest.mark.parametrize(
+    ("code", "expected_error"),
+    [
+        (601, ForecastSolarPVGISUnavailableError),
+        ("601", ForecastSolarPVGISUnavailableError),
+        (422, ForecastSolarConfigError),
+        (None, ForecastSolarConfigError),
+    ],
+)
 async def test_status_422(
     aresponses: ResponsesMockServer,
     forecast_client: ForecastSolar,
+    code: int | str | None,
+    expected_error: type[ForecastSolarConfigError],
 ) -> None:
-    """Test response status 422."""
+    """Distinguish PVGIS failures by API code, independently of the text."""
+    message: dict[str, int | str] = {"text": "No PVGIS database available"}
+    if code is not None:
+        message["code"] = code
     aresponses.add(
         "api.forecast.solar",
         "/test",
         "GET",
         aresponses.Response(
             status=422,
-            headers={
-                "Content-Type": "application/json",
-                "X-Ratelimit-Limit": "10",
-                "X-Ratelimit-Period": "1",
-            },
-            text=load_fixtures("forecast.json"),
+            headers={"Content-Type": "application/json"},
+            text=json.dumps({"message": message}),
         ),
     )
-    with pytest.raises(ForecastSolarConfigError):
-        assert await forecast_client._request("test")
+    with pytest.raises(ForecastSolarConfigError) as exc_info:
+        await forecast_client._request("test")
+
+    assert exc_info.type is expected_error
+    assert str(exc_info.value) == "No PVGIS database available (error 422)"
 
 
 async def test_status_429(

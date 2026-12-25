@@ -13,6 +13,7 @@ from .exceptions import (
     ForecastSolarConfigError,
     ForecastSolarConnectionError,
     ForecastSolarError,
+    ForecastSolarPVGISUnavailableError,
     ForecastSolarRatelimitError,
     ForecastSolarRequestError,
 )
@@ -92,6 +93,7 @@ class ForecastSolar:
                 with the Forecast.Solar API.
             ForecastSolarError: Received an unexpected response from the
                 Forecast.Solar API.
+            ForecastSolarPVGISUnavailableError: No PVGIS database is available.
             ForecastSolarRequestError: There is something wrong with the
                 variables used in the request.
             ForecastSolarRatelimitError: The number of requests has exceeded
@@ -132,7 +134,10 @@ class ForecastSolar:
 
         if response.status == 422:
             data = await response.json()
-            raise ForecastSolarConfigError(data["message"])
+            message = data["message"]
+            if message.get("code") in (601, "601"):
+                raise ForecastSolarPVGISUnavailableError(message)
+            raise ForecastSolarConfigError(message)
 
         if response.status == 429:
             data = await response.json()

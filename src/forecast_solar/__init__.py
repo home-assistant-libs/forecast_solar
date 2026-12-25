@@ -5,6 +5,7 @@ from .exceptions import (
     ForecastSolarConfigError,
     ForecastSolarConnectionError,
     ForecastSolarError,
+    ForecastSolarPVGISUnavailableError,
     ForecastSolarRatelimitError,
     ForecastSolarRequestError,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "ForecastSolarConfigError",
     "ForecastSolarConnectionError",
     "ForecastSolarError",
+    "ForecastSolarPVGISUnavailableError",
     "ForecastSolarRatelimitError",
     "ForecastSolarRequestError",
     "Plane",

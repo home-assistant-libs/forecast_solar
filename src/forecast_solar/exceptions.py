@@ -20,6 +20,10 @@ class ForecastSolarConfigError(ForecastSolarError):
         super().__init__(f"{data['text']} (error 422)")
 
 
+class ForecastSolarPVGISUnavailableError(ForecastSolarConfigError):
+    """Forecast.Solar reports no available PVGIS database (code 601)."""
+
+
 class ForecastSolarAuthenticationError(ForecastSolarError):
     """Forecast.Solar API authentication exception."""
 
