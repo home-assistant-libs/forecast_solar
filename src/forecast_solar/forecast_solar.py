@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Self
 
-from aiohttp import ClientSession
+from aiohttp import (
+    ClientResponse,
+    ClientSession,
+    ClientSSLError,
+    ServerFingerprintMismatch,
+)
 from yarl import URL
 
 from .exceptions import (
@@ -60,6 +65,23 @@ class ForecastSolar:
                 path += f"/{plane.declination}/{plane.azimuth}/{plane.kwp}"
         return path
 
+    async def _get(
+        self,
+        session: ClientSession,
+        url: URL,
+        params: dict[str, Any] | None,
+    ) -> ClientResponse:
+        """Send a GET request, reporting TLS failures as a connection error.
+
+        TLS settings come from the session, so one passed in by the caller keeps
+        its own.
+        """
+        try:
+            return await session.request("GET", url, params=params)
+        except (ClientSSLError, ServerFingerprintMismatch) as err:
+            msg = "No secure connection to the Forecast.Solar API"
+            raise ForecastSolarConnectionError(msg) from err
+
     async def _request(
         self,
         uri: str,
@@ -112,12 +134,7 @@ class ForecastSolar:
             self.session = ClientSession()
             self._close_session = True
 
-        response = await self.session.request(
-            "GET",
-            url,
-            params=params,
-            ssl=False,
-        )
+        response = await self._get(self.session, url, params)
 
         if response.status >= 500:
             response.release()

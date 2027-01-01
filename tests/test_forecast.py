@@ -4,13 +4,20 @@
 
 import re
 from datetime import date
+from unittest.mock import MagicMock, patch
 
 import pytest
-from aiohttp import web
+from aiohttp import (
+    ClientConnectorCertificateError,
+    ClientSession,
+    ServerFingerprintMismatch,
+    web,
+)
 from aresponses import ResponsesMockServer
 
 from forecast_solar import (
     ForecastSolar,
+    ForecastSolarConnectionError,
     ForecastSolarError,
 )
 
@@ -212,3 +219,55 @@ async def test_estimate_day_buckets_follow_local_timezone(
     # day bucket rather than the UTC-shifted one.
     assert estimate.day_production(date(2024, 4, 26)) == 1000
     assert estimate.day_production(date(2024, 4, 27)) == 2000
+
+
+async def test_certificate_verification_is_not_disabled(
+    aresponses: ResponsesMockServer,
+    forecast_client: ForecastSolar,
+) -> None:
+    """Test requests verify the certificate of the API."""
+    aresponses.add(
+        "api.forecast.solar",
+        "/test",
+        "GET",
+        aresponses.Response(
+            status=200,
+            headers={
+                "Content-Type": "application/json",
+                "X-Ratelimit-Limit": "10",
+                "X-Ratelimit-Period": "1",
+            },
+            text=load_fixtures("forecast.json"),
+        ),
+    )
+
+    with patch.object(
+        ClientSession,
+        "request",
+        autospec=True,
+        side_effect=ClientSession.request,
+    ) as request:
+        await forecast_client._request("test")
+
+    assert request.call_args.kwargs.get("ssl", True) is True
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ClientConnectorCertificateError(MagicMock(), OSError()),
+        ServerFingerprintMismatch(b"expected", b"got", "api.forecast.solar", 443),
+    ],
+)
+async def test_certificate_error(
+    forecast_client: ForecastSolar,
+    error: Exception,
+) -> None:
+    """Test a rejected certificate is reported as a connection error."""
+    with (
+        patch.object(ClientSession, "request", side_effect=error),
+        pytest.raises(ForecastSolarConnectionError) as excinfo,
+    ):
+        await forecast_client._request("test")
+
+    assert excinfo.value.__cause__ is error
