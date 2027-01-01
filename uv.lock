@@ -148,15 +148,15 @@ wheels = [
 
 [[package]]
 name = "aresponses"
-version = "3.0.0"
+version = "3.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "pytest-asyncio" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ed/96/99b3f8c2ad6a5547bcb4726e572513564c23d4a3a3e21a03038dd3a84fe4/aresponses-3.0.0.tar.gz", hash = "sha256:8731d0609fe4c954e21f17753dc868dca9e2e002b020a33dc9212004599b11e7", size = 14796, upload-time = "2024-01-12T05:36:34.323Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/4d/d36e8d244f2277996cfcf20ea50c756edfa43456825caa9046d5eb7dbffc/aresponses-3.2.0.tar.gz", hash = "sha256:b73c70dabf1b57aebbf329e4ec3cf97ccea4c9e0acc7870a4be0b98a64fdf278", size = 155879, upload-time = "2026-12-29T01:23:52.367Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/e6/554d29eb029da3b0ce3642483fce758043f3132b94ab54ecd1053eee29ee/aresponses-3.0.0-py3-none-any.whl", hash = "sha256:8093ab4758eb4aba91c765a50295b269ecfc0a9e7c7158954760bc0c23503970", size = 9879, upload-time = "2024-01-12T05:36:33.097Z" },
+    { url = "https://files.pythonhosted.org/packages/ae/7e/6340629b48b91f39f434fbb054ccd3304f476da3a23976f3789634bdc66c/aresponses-3.2.0-py3-none-any.whl", hash = "sha256:25cf8ba84d1ec192742c4661b17878f84d943b731a5674ab8ea925cf51453c78", size = 25514, upload-time = "2026-12-29T01:23:51.033Z" },
 ]
 
 [[package]]
@@ -284,7 +284,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "aresponses", specifier = "==3.0.0" },
+    { name = "aresponses", specifier = "==3.2.0" },
     { name = "covdefaults", specifier = "==2.3.0" },
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
     { name = "prek", specifier = "==0.6.2" },

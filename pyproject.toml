@@ -30,7 +30,7 @@ Changelog = "https://github.com/home-assistant-libs/forecast_solar/releases"
 
 [dependency-groups]
 dev = [
-  "aresponses==3.0.0",
+  "aresponses==3.2.0",
   "covdefaults==2.3.0",
   "pre-commit-hooks==6.0.0",
   "prek==0.6.2",
